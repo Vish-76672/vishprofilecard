@@ -121,7 +121,7 @@ main{position:relative;isolation:isolate;overflow:hidden;display:grid;justify-it
 }
 #stage{width:min(100%,424px);position:relative;perspective:1100px;--edge:clamp(15px,6vw,30px)}
 #card{position:relative;isolation:isolate;text-align:center;padding:9px 9px 19px;border-radius:34px;
- transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s ease-out}
+}
 #card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
  background:var(--card);box-shadow:0 1px 2px rgba(var(--shadow),.08),0 6px 16px -6px rgba(var(--shadow),.13),0 26px 58px -20px rgba(var(--shadow),.26),inset 0 0 0 1px rgba(var(--shadow),.05);
  transition:background .5s,box-shadow .4s}
@@ -145,15 +145,15 @@ main{position:relative;isolation:isolate;overflow:hidden;display:grid;justify-it
 #info{margin:12px calc(var(--edge) - 9px) 0}
 h1{font-size:clamp(24px,6.85vw,31px);font-weight:730;letter-spacing:-.045em;line-height:1.22;text-wrap:balance}
 #role{font-size:15px;line-height:1.5;color:var(--accent);font-weight:600;margin:4px auto 0}
-#bio{font-size:14px;line-height:1.55;color:var(--sub);max-width:328px;margin:13px auto 0;text-wrap:balance}
+#bio{font-size:clamp(15px,4vw,16px);font-weight:500;line-height:1.52;color:color-mix(in srgb,var(--ink) 42%,var(--sub));max-width:348px;margin:13px auto 0;text-wrap:balance}
 #skills{display:grid;grid-template-columns:1fr 1fr 1.14fr;background:var(--surface);border-radius:19px;
  box-shadow:0 4px 14px -4px rgba(var(--shadow),.12),0 1px 3px rgba(var(--shadow),.04);
  border:1px solid var(--hair);padding:14px 0;margin:22px 0;transition:background .5s}
-.skill{display:grid;justify-items:center;gap:6px;position:relative;font-size:clamp(11.5px,3.2vw,13.5px);font-weight:600;line-height:1.4;letter-spacing:-.015em}
+.skill{display:grid;justify-items:center;gap:6px;position:relative;font-size:clamp(12px,3.58vw,14.5px);font-weight:600;line-height:1.4;letter-spacing:-.015em}
 .skill+.skill:before{content:"";position:absolute;left:0;width:1px;height:76%;top:12%;background:var(--hair)}
 .skill svg{width:30px;height:30px;transition:transform .3s}
 #actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-#actions button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(12px,3.25vw,14px);font-weight:600;
+#actions button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(12.5px,3.64vw,15px);font-weight:600;
  min-height:48px;border-radius:15px;transition:transform .2s,box-shadow .25s,background .45s,scale .2s}
 #actions .icon{width:18px;height:18px}
 #copy{background:var(--primary);color:var(--on-primary);box-shadow:0 4px 9px rgba(var(--shadow),.11)}
@@ -236,31 +236,126 @@ html:not(.drawing) #hand,html:not(.drawing) #draft{display:none}
  #actions button:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(var(--shadow),.15)}
  #theme:hover{scale:1.07}
 }
-@media(min-width:400px){#bio{font-size:15px}#actions{gap:12px}#actions button{gap:8px}#role{font-size:16px}}
+@media(min-width:400px){#actions{gap:12px}#actions button{gap:8px}#role{font-size:16px}}
 @media(max-height:730px){
  main{padding-block:14px;gap:6px}#header{height:133px}#portrait{width:112px;margin-top:-60px}
  #skills{margin-block:16px;padding-block:11px}#card{padding-bottom:11px}#bio,#social{margin-top:9px}
 }
 @media(max-width:625px){main{padding-block:52px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}#ring,#headMotion,#phoneMotion,.look,.lensSpark,.portraitStars,.smile{animation:none}.lensSpark{opacity:0}}
-/* Keep the original tilt independent of the one-time turn. */
-#turntable{position:relative}
-#reverse{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;
- background:#ffdf00;border-radius:34px;box-shadow:0 22px 36px -15px #17254052,0 3px 6px #17150025;
- transform:rotateY(180deg);color:#111}
+/* The fixed interaction area stays full-size while the artwork rotates. */
+#stage{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;border-radius:34px}
+#stage[tabindex="0"]{cursor:grab}
+#stage:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+#stage.dragging,#stage.dragging *{cursor:grabbing}
+#stage.dragging #haloClip,#stage:has(.back-up) #haloClip{visibility:hidden}
+/* Both faces and the rounded rim share one pivot. The fixed stage catches drags. */
+#grip,#turntable{position:relative;transform-style:preserve-3d;border-radius:34px}
+#grip{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .24s ease-out}
+#turntable{
+ --half:3.5px;
+ --rim-bright:#fffefa;--rim-body:#d9e0ec;--rim-line:#9ba9c0;--rim-base:#8091ad;
+ transform:translateZ(calc(-1 * var(--half))) rotateY(0deg)
+}
+[data-theme=dark] #turntable{
+ --rim-bright:#abb7d0;--rim-body:#52617e;--rim-line:#344361;--rim-base:#1a2238
+}
+#turntable.spinning{will-change:transform}
+#turntable:not(.spinning):not(.back-up) #reverse *,
+#turntable.back-up:not(.spinning) #avatar *{animation-play-state:paused}
+#card,#reverse{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+#card{transform:translateZ(var(--half))}
+#reverse{position:absolute;inset:0;overflow:hidden;pointer-events:none;
+ border-radius:34px;box-shadow:0 22px 36px -15px #17254052,0 3px 6px #17150025;
+ transform:rotateY(180deg) translateZ(var(--half))}
 #reverse svg{width:100%;height:100%}
-#turntable.spinning{transform-style:preserve-3d;will-change:transform}
-.spinning #card,.spinning #reverse{-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.spinning #reverse{display:block}
-#reverse .posterTitle{font-family:"Arial Black","Segoe UI",system-ui,sans-serif;font-weight:950;letter-spacing:-1.8px}
-#reverse .hello{font:900 41px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-1.8px;fill:#101011}
-#reverse .cutout{filter:grayscale(1) contrast(1.16) drop-shadow(4px 4px 0 white) drop-shadow(-4px -4px 0 white) drop-shadow(2px -2px 0 white) drop-shadow(-2px 2px 0 white)}
+#card::after,#reverse::after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(100deg,#fff4,transparent 44%,#17244442);
+ opacity:var(--light-falloff,0)
+}
+#turntable.from-left #card::after,#turntable.from-left #reverse::after{transform:scaleX(-1)}
+#rim{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+#rim i{
+ position:absolute;top:var(--y);left:var(--x);height:calc(2 * var(--half));
+ width:var(--length);transform:translate(-50%,-50%) rotateZ(var(--bearing)) rotateX(90deg);
+ background:linear-gradient(var(--axis,to bottom),var(--rim-base),var(--rim-line) 18%,var(--rim-body) 39%,
+ var(--rim-line) 54%,var(--rim-body) 72%,var(--rim-bright) 95%);
+}
+#rim .long-edge{
+ width:calc(2 * var(--half));height:calc(100% - 67px);--axis:to right;
+ transform:translate(-50%,-50%) rotateY(-90deg)
+}
+#rim i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0001,#fff2,#0001);opacity:.7}
+/* A flat sheet is measured and drawn before the solid card is revealed. */
+.drawing #grip,.drawing #turntable{transform:none;transition:none}
+.drawing #rim,.drawing #reverse,.drawing #card::after{display:none}
+#turntable.gentle{transform:none}
+#turntable.gentle #card,#turntable.gentle #reverse{transform:none}
+#turntable.gentle #rim{display:none}
+/* Palette scoped to the reverse. The existing theme button drives both scenes. */
+#reverse{
+ --poster-ink:#18294f;--paper-edge:#f8fcff;--type-edge:#deedff;
+ --hood-light:#797abb;--hood-mid:#4f508c;--hood-shadow:#303460;
+ --seam:#222649;--crease:#8788c7;--cord:#dedafb;
+ --neck:#bc6d49;--shade:#7c3e35;
+ background:linear-gradient(157deg,#a8d8f5 3%,#c0e0ff 37%,#e0d7ff 82%);
+ color:var(--poster-ink);
+}
+[data-theme=dark] #reverse{
+ --poster-ink:#f5f4ff;--paper-edge:#cac4ff;--type-edge:#272553;
+ --hood-light:#555399;--hood-mid:#2b306a;--hood-shadow:#161938;
+ --seam:#10132f;--crease:#696fb5;--cord:#bcbfff;
+ --neck:#a46059;--shade:#653248;
+ background:linear-gradient(157deg,#11182f,#242452 48%,#403b76 85%);
+}
+#reverse .posterTitle,#reverse .hello{fill:currentColor}
+#reverse .wordShape{paint-order:stroke fill;stroke:var(--type-edge);stroke-width:2.7;stroke-linejoin:round}
+#wordDEVELOPER .wordShape{stroke-width:5px}
+#reverse .penTrace{stroke-dasharray:1 1;stroke-dashoffset:1}
+#reverse.signing .penTrace{animation:writeName var(--draw) var(--wait) linear both}
+#reverse.signed .glyph{mask:none}
+#reverse.signed .penTrace{stroke-dashoffset:0}
+@keyframes writeName{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#posterHead .look{animation:none}
+#posterHead .winkLine{display:none}
+#posterHead.wink .eyelids{animation:none}
+#posterHead.wink .openEye{transform-origin:39px 56px;animation:closeOne .62s ease-in-out both}
+#posterHead.wink .winkLine{display:block;animation:showWink .62s ease-in-out both}
+#posterHead.wink .smile{animation:biggerSmile .75s ease-in-out both}
+@keyframes closeOne{0%,100%{transform:scaleY(1)}21%,72%{transform:scaleY(0)}}
+@keyframes showWink{0%,16%,80%,100%{opacity:0}23%,70%{opacity:1}}
+@keyframes biggerSmile{0%,100%{transform:scale(1)}29%,65%{transform:scale(1.24,1.38)}}
+#stage.overPortrait:not(.dragging){cursor:pointer}
+#reverse .cutout{transform-origin:center}
+@media(prefers-reduced-motion:reduce){
+ #reverse .penTrace{animation:none!important;stroke-dashoffset:0}
+ #reverse .glyph{mask:none}
+}
+#reverse .cutout{filter:drop-shadow(3px 3px 0 var(--paper-edge)) drop-shadow(-3px -3px 0 var(--paper-edge)) drop-shadow(2px -2px 0 var(--paper-edge)) drop-shadow(-2px 2px 0 var(--paper-edge))}
+[data-theme=dark] #reverse .cutout{filter:drop-shadow(2px 2px 0 var(--paper-edge)) drop-shadow(-2px -2px 0 var(--paper-edge)) drop-shadow(2px -2px 0 var(--paper-edge)) drop-shadow(-2px 2px 0 var(--paper-edge)) drop-shadow(0 0 9px #9d92ff91)}
+[data-theme=dark] #reverse [fill="url(#complexion)"]{fill:url(#lunarSkin)}
+[data-theme=dark] #reverse [fill="url(#curls)"]{fill:url(#lunarHair)}
+[data-theme=dark] #reverse [fill="url(#device)"]{fill:url(#lunarPhone)}
+#reverse .postCloud{animation:postWind 9s ease-in-out infinite alternate}
+#reverse .postBirds{animation:postWind 6.5s -4s ease-in-out infinite alternate-reverse}
+#reverse .postGlint{animation:postGlow 2.4s infinite alternate ease-in-out}
+#reverse .postMeteor{animation:postStreak 6.4s .2s infinite ease-out;opacity:0}
+@keyframes postWind{from{transform:translate(-10px,1px)}to{transform:translate(11px,-4px)}}
+@keyframes postGlow{from{opacity:.36}to{opacity:1}}
+@keyframes postStreak{
+ 0%{transform:translate(30px,-20px);opacity:0}
+ 6%{opacity:1}20%,100%{transform:translate(-59px,28px);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #reverse .postCloud,#reverse .postBirds,#reverse .postGlint,#reverse .postMeteor{animation:none}
+}
 #posterHead{transform-origin:55px 87px;animation:posterNod 4.8s ease-in-out infinite}
 #posterPhone{transform-origin:102px 113px;animation:selfie 5.6s ease-in-out infinite}
 @keyframes posterNod{0%,100%{transform:rotate(2deg)}48%{transform:rotate(-3deg) translateY(-1px)}}
 @media(prefers-reduced-motion:reduce){
  #posterHead,#posterPhone{animation:none}
- #turntable.spinning #reverse{transform:none}
+
 }
 </style>
 </head>
@@ -415,8 +510,9 @@ html:not(.drawing) #hand,html:not(.drawing) #draft{display:none}
   <div id="floaters"></div>
  </div>
  <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" fill="url(#paperTile)"/></svg>
- <div id="stage">
-  <div id="turntable">
+ <div id="stage" role="group" aria-keyshortcuts="ArrowLeft ArrowRight">
+  <div id="grip"><div id="turntable">
+  <div id="rim" aria-hidden="true"></div>
   <article id="card" aria-labelledby="name" inert>
    <div id="header">
     <svg id="sky" viewBox="0 0 406 174" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -569,48 +665,199 @@ html:not(.drawing) #hand,html:not(.drawing) #draft{display:none}
   <div id="reverse" aria-hidden="true">
    <svg viewBox="0 0 424 640" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <defs>
+     <mask id="trace0" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:0ms;--draw:125ms" transform="translate(-4.764 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M310 700L125 -50M90 240L650 340M680 705L442 -35"/></mask>
+     <mask id="trace97" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:97ms;--draw:84ms" transform="translate(31.766 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M130 150Q370 214 352 316Q258 430 155 186Q71 -34 343 96"/></mask>
+     <mask id="trace162" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:162ms;--draw:84ms" transform="translate(53.361 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M312 640Q180 386 121 46L213 64"/></mask>
+     <mask id="trace227" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:227ms;--draw:84ms" transform="translate(65.247 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M312 640Q180 386 121 46L213 64"/></mask>
+     <mask id="trace292" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:292ms;--draw:84ms" transform="translate(77.133 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M350 296Q290 405 147 198C45 -60 325 38 361 227L310 349"/></mask>
+     <mask id="trace357" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:357ms;--draw:46ms" transform="translate(100.470 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M130 106L40 -72"/></mask>
+     <mask id="trace392" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:392ms;--draw:125ms" transform="translate(129.470 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M217 600L567 595M453 600L228 31M55 14L397 15"/></mask>
+     <mask id="trace489" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:489ms;--draw:46ms" transform="translate(155.731 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M275 670L210 458"/></mask>
+     <mask id="trace524" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:524ms;--draw:125ms" transform="translate(163.822 40.836) scale(0.062231 -0.056752)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M250 375L135 45Q474 573 330 88Q664 595 510 108L625 123"/></mask>
+     <mask id="trace676" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:676ms;--draw:125ms" transform="translate(-13.992 45.037) scale(0.074824 -0.065082)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M278 652Q217 353 259 0Q392 350 658 653"/></mask>
+     <mask id="trace773" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:773ms;--draw:84ms" transform="translate(23.644 45.037) scale(0.074824 -0.065082)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M221 330L136 48L200 77M248 515L278 505"/></mask>
+     <mask id="trace838" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:838ms;--draw:84ms" transform="translate(39.283 45.037) scale(0.074824 -0.065082)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M402 355Q48 334 267 131Q378 -6 99 46"/></mask>
+     <mask id="trace903" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:903ms;--draw:125ms" transform="translate(66.444 45.037) scale(0.074824 -0.065082)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M378 654L142 60Q589 659 363 94L480 143"/></mask>
+     <mask id="trace1000" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:1000ms;--draw:125ms" transform="translate(102.809 45.037) scale(0.074824 -0.065082)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M182 358Q82 -176 336 305Q345 -130 541 342"/></mask>
+     <mask id="trace1097" maskUnits="userSpaceOnUse" x="-10" y="-10" width="240" height="90"><path class="penTrace" style="--wait:1097ms;--draw:84ms" transform="translate(142.465 45.037) scale(0.074824 -0.065082)" stroke="white" stroke-width="232" fill="none" stroke-linejoin="round" stroke-linecap="round" pathLength="1" d="M383 329Q270 431 139 92Q107 -52 409 355L352 71L499 147"/></mask>
      <linearGradient id="hood" x2=".95" y2=".35">
-      <stop stop-color="#505050"/><stop offset=".36" stop-color="#282828"/><stop offset="1" stop-color="#111"/>
+      <stop stop-color="var(--hood-light)"/><stop offset=".36" stop-color="var(--hood-mid)"/><stop offset="1" stop-color="var(--hood-shadow)"/>
      </linearGradient>
+     <linearGradient id="lunarSkin" x2=".98" y2=".15">
+      <stop stop-color="#693955"/><stop offset=".34" stop-color="#a95d52"/><stop offset=".78" stop-color="#d99279"/><stop offset="1" stop-color="#ebceef"/>
+     </linearGradient>
+     <linearGradient id="lunarHair" x2=".85" y2="-.35">
+      <stop stop-color="#12142e"/><stop offset=".65" stop-color="#33305a"/><stop offset="1" stop-color="#817bc2"/>
+     </linearGradient>
+     <linearGradient id="lunarPhone" x2="1" y2=".6">
+      <stop stop-color="#8d99d6"/><stop offset=".6" stop-color="#414566"/><stop offset="1" stop-color="#171938"/>
+     </linearGradient>
+     <radialGradient id="posterSun">
+      <stop stop-color="#fff7cc" stop-opacity=".94"/><stop offset="1" stop-color="#fff4d2" stop-opacity="0"/>
+     </radialGradient>
+     <radialGradient id="posterNebula">
+      <stop stop-color="#918bff" stop-opacity=".65"/><stop offset="1" stop-color="#8474ea" stop-opacity="0"/>
+     </radialGradient>
+     <linearGradient id="posterTrail" x2="1" y2="0">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#bfbaff" stop-opacity="0"/>
+     </linearGradient>
+     <linearGradient id="posterCloud" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#f1fbff" stop-opacity=".44"/>
+     </linearGradient>
+     <path id="postPuff" fill="url(#posterCloud)" d="M0 35Q3 26 20 27Q26 12 43 17C57 -10 92 -5 97 18Q115 15 121 27Q142 27 147 36Q72 41 0 35"/>
+     <path id="postSwallow" d="M-10-4Q-2-5 0 2Q3-5 11-4" fill="none" stroke-linecap="round" stroke="#385485" stroke-width="2.5"/>
      <path id="starlet" d="M0-14 Q1-1 10 0 Q1 1 0 14 Q-1 1-10 0 Q-1-1 0-14"/>
     </defs>
-    <text class="hello" x="29" y="70">Hello, I’m<tspan x="29" dy="42">Vishwa</tspan></text>
-    <g fill="none" stroke="#131316" stroke-linecap="round" stroke-linejoin="round">
-     <path d="M225 61C284 61 301 119 260 125C225 129 229 91 259 94C289 97 311 119 313 151" stroke-dasharray="5 5" stroke-width="2.6"/>
+    <g class="day">
+     <circle cx="355" cy="70" r="122" fill="url(#posterSun)"/>
+     <circle cx="355" cy="70" r="43" fill="#fff9dc" opacity=".45"/>
+     <circle cx="355" cy="70" r="33" fill="#fff3bc"/>
+     <g class="postCloud">
+      <use href="#postPuff" transform="translate(310 74) scale(1.02)"/>
+      <use href="#postPuff" transform="translate(-57 151) scale(1.04)" opacity=".84"/>
+      <use href="#postPuff" transform="translate(127 141) scale(.59)" opacity=".69"/>
+      <use href="#postPuff" transform="translate(51 278) scale(1.16)" opacity=".66"/>
+     </g>
+     <g class="postBirds">
+      <use href="#postSwallow" transform="translate(183 166) rotate(9) scale(.75)"/>
+      <use href="#postSwallow" transform="translate(229 148) rotate(-13)"/>
+      <use href="#postSwallow" transform="translate(202 142) rotate(6) scale(.57)"/>
+     </g>
+     <path fill="#91afe0" opacity=".44" d="M0 398L59 353L90 374L175 313L258 413V640H0Z"/>
+     <path fill="#eef7ff" opacity=".8" d="M135 342L175 313L204 348L170 333L156 345L159 333Z"/>
+     <path fill="#929dd5" opacity=".5" d="M0 424Q110 377 258 457V640H0Z"/>
+     <path fill="#b5b9eb" d="M0 478Q91 424 229 428V640H0Z"/>
+     <path fill="#dbd5fa" d="M0 496Q95 517 201 604V640H0Z"/>
+    </g>
+    <g class="night">
+     <circle cx="360" cy="66" r="148" fill="url(#posterNebula)"/>
+     <ellipse cx="136" cy="400" rx="354" ry="125" transform="rotate(-43 136 400)" fill="url(#posterNebula)" opacity=".7"/>
+     <g fill="#dcdeff">
+      <circle cx="32" cy="143" r="0.7" opacity="0.63"/>
+      <circle cx="293" cy="176" r="1.0" opacity="0.43"/>
+      <circle cx="293" cy="176" r="1.4" opacity="0.49"/>
+      <circle cx="410" cy="16" r="0.9" opacity="0.65"/>
+      <circle cx="250" cy="141" r="1.1" opacity="0.42"/>
+      <circle cx="162" cy="181" r="1.2" opacity="0.68"/>
+      <circle cx="420" cy="167" r="0.6" opacity="0.91"/>
+      <circle cx="267" cy="22" r="1.6" opacity="0.77"/>
+      <circle cx="177" cy="178" r="1.2" opacity="0.90"/>
+      <circle cx="404" cy="178" r="0.6" opacity="0.73"/>
+      <circle cx="333" cy="153" r="1.7" opacity="0.95"/>
+      <circle cx="253" cy="96" r="0.7" opacity="0.71"/>
+      <circle cx="242" cy="28" r="0.6" opacity="0.66"/>
+      <circle cx="16" cy="137" r="1.5" opacity="0.79"/>
+      <circle cx="227" cy="10" r="1.5" opacity="0.62"/>
+      <circle cx="293" cy="177" r="1.0" opacity="0.41"/>
+      <circle cx="348" cy="126" r="1.4" opacity="0.87"/>
+      <circle cx="327" cy="35" r="1.5" opacity="0.62"/>
+      <circle cx="155" cy="403" r="1.6" opacity="0.61"/>
+      <circle cx="279" cy="178" r="1.2" opacity="0.76"/>
+      <circle cx="348" cy="16" r="1.0" opacity="0.90"/>
+      <circle cx="236" cy="161" r="1.1" opacity="0.84"/>
+      <circle cx="172" cy="270" r="1.2" opacity="0.48"/>
+      <circle cx="262" cy="59" r="1.2" opacity="0.61"/>
+      <circle cx="297" cy="180" r="0.7" opacity="0.93"/>
+      <circle cx="170" cy="141" r="1.0" opacity="0.93"/>
+      <circle cx="264" cy="108" r="1.5" opacity="0.91"/>
+      <circle cx="313" cy="168" r="0.7" opacity="0.72"/>
+      <circle cx="403" cy="20" r="0.9" opacity="0.87"/>
+      <circle cx="331" cy="9" r="1.6" opacity="0.85"/>
+      <circle cx="305" cy="68" r="1.4" opacity="0.61"/>
+      <circle cx="167" cy="189" r="0.8" opacity="0.66"/>
+      <circle cx="262" cy="141" r="1.5" opacity="0.50"/>
+      <circle cx="315" cy="170" r="0.6" opacity="0.62"/>
+      <circle cx="182" cy="133" r="1.7" opacity="0.66"/>
+      <circle cx="300" cy="146" r="1.0" opacity="0.43"/>
+      <circle cx="279" cy="27" r="1.1" opacity="0.71"/>
+      <circle cx="172" cy="195" r="1.6" opacity="0.53"/>
+      <circle cx="402" cy="153" r="1.4" opacity="0.91"/>
+      <circle cx="38" cy="135" r="0.9" opacity="0.97"/>
+      <circle cx="120" cy="150" r="1.2" opacity="0.46"/>
+      <circle cx="291" cy="149" r="1.5" opacity="0.70"/>
+      <circle cx="235" cy="62" r="0.6" opacity="0.65"/>
+     </g>
+     <path d="M367 35A36 36 0 1 0 389 88A31 31 0 0 1 367 35Z" fill="#fff5d3"/>
+     <g class="postMeteor">
+      <path d="M307 25L383 -15" stroke="url(#posterTrail)" stroke-width="1.6"/>
+      <circle cx="307" cy="25" r="1.9" fill="white"/>
+     </g>
+     <path d="M168 183L186 149L210 155L230 133" stroke="#bcbfff" stroke-width="1.2" opacity=".54" fill="none"/>
+     <g fill="#fff8df" class="postGlint">
+      <circle cx="168" cy="183" r="2.2"/><circle cx="210" cy="155" r="2.2"/>
+      <use href="#starlet" transform="translate(186 149) scale(.58)"/>
+      <use href="#starlet" transform="translate(230 133) scale(.38)"/>
+      <use href="#starlet" transform="translate(314 41) scale(.45)"/>
+      <use href="#starlet" transform="translate(36 162) scale(.62)"/>
+     </g>
+     <g class="postGlint" fill="#c8eaff" style="animation-delay:-2.1s">
+      <use href="#starlet" transform="translate(379 132) scale(.75)"/>
+      <use href="#starlet" transform="translate(397 116) scale(.35)"/>
+      <use href="#starlet" transform="translate(153 365) scale(.5)"/>
+      <use href="#starlet" transform="translate(25 363) scale(.36)"/>
+     </g>
+     <path fill="#282c5c" d="M0 398L59 353L90 374L175 313L258 413V640H0Z"/>
+     <path fill="#5b5d9a" d="M135 342L175 313L204 348L170 333L156 345L159 333Z"/>
+     <path fill="#1a2147" d="M0 480Q88 416 229 428V640H0Z"/>
+     <path fill="#101733" d="M0 509Q95 517 201 604V640H0Z"/>
+    </g>
+    <g class="hello" aria-label="Hello, I’m Vishwa" transform="rotate(-3 115 80)">
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace0)" d="M4.76 46Q4.76 46 4.14 45.8Q3.51 45.6 2.8 45.43Q2.08 45.26 1.71 45.26Q0.71 45.04 0.28 44.27Q-0.16 43.5 0.09 42.59Q0.34 42.37 0.46 41.63Q0.59 40.89 0.59 40.44Q0.84 39.98 0.9 39.79Q0.96 39.59 1.21 38.68Q1.4 37.71 1.86 35.98Q2.33 34.25 2.92 32.27Q3.51 30.28 4.07 28.46Q4.63 26.65 5.1 25.4Q5.57 24.15 5.75 23.98Q5.75 23.98 5.75 23.78Q5.75 23.58 5.75 23.36Q5.75 23.36 5.85 22.82Q5.94 22.28 6.44 21.6Q6.69 20.97 6.87 20.23Q7.06 19.5 7.06 19.27Q7.31 18.99 7.78 17.88Q8.24 16.77 8.68 15.69Q9.05 14.79 9.52 13.76Q9.99 12.74 10.33 12.01Q10.67 11.27 10.67 11.27Q10.67 11.04 10.67 11.01Q10.67 10.98 10.67 10.98Q10.92 10.76 11.88 8.69Q12.85 6.61 14.53 3.32Q14.78 2.87 15.28 1.88Q15.77 0.88 15.77 0.65Q16.71 -0.2 17.61 0.06Q18.51 0.31 19.23 1.05Q19.94 1.79 20.25 2.41L20.88 3.32L18.6 7.41Q17.58 9 16.86 10.3Q16.15 11.61 16.15 11.84Q16.15 11.84 15.87 12.52Q15.59 13.2 15.21 14.25Q14.84 15.3 14.47 16.32Q13.78 18.08 13.16 19.24Q12.54 20.4 12.54 20.63Q12.54 20.52 13.81 20.46Q15.09 20.4 17.02 20.4Q18.95 20.4 20.97 20.38Q22.99 20.35 24.62 20.32Q26.26 20.29 26.85 20.18L30.09 19.89L31.83 14.84Q32.33 13.25 33.14 10.98Q33.94 8.71 34.57 7.12Q35.56 4.51 36.68 3.46Q37.8 2.41 38.55 2.41Q38.74 2.41 39.27 2.73Q39.79 3.04 40.35 3.44Q40.91 3.83 41.04 4.17Q41.79 4.8 41.75 5.59Q41.72 6.39 40.73 7.69Q39.73 9.22 39.08 11.01Q38.43 12.8 37.93 13.93Q37.93 14.62 37.74 15.04Q37.55 15.47 37.3 15.69Q37.18 15.81 36.81 16.55Q36.43 17.28 36.12 18.02Q35.81 18.76 35.81 18.93Q35.81 19.33 35.62 19.89Q35.44 20.46 35.19 20.69Q35.06 21.03 34.63 22.39Q34.19 23.75 33.63 25.6Q33.07 27.44 32.45 29.17Q31.83 30.9 31.33 32.04Q31.33 32.44 31.02 33.03Q30.71 33.63 30.71 34.08Q30.46 34.76 30.09 35.78Q29.71 36.81 29.71 37.09Q29.4 38.4 29.06 40.1Q28.72 41.8 28.5 43.11Q28.28 44.41 28.28 44.56Q26.66 44.75 25.85 44.18Q25.05 43.62 24.36 43.39Q23.18 42.77 22.96 41.83Q22.74 40.89 23.43 39.59Q23.74 39.13 24.21 37.35Q24.67 35.56 25.17 33.8Q25.54 32.95 25.98 31.64Q26.41 30.34 26.82 29.06Q27.22 27.78 27.53 26.87Q27.85 25.95 27.97 25.85Q27.97 25.63 27.97 25.46Q27.97 25.29 27.97 25.29Q27.87 25.17 26.72 25.09Q25.58 25 23.88 25.03Q22.18 25.06 20.19 25.14Q18.2 25.23 16.4 25.46Q15.71 25.46 14.43 25.46Q13.16 25.46 12.66 25.46Q11.98 25.46 11.51 25.46Q11.04 25.46 11.04 25.46Q10.92 25.63 10.58 26.59Q10.24 27.55 9.78 28.92Q9.33 30.28 8.85 31.7Q8.37 33.12 8.03 34.29Q7.68 35.46 7.56 35.95Q7.31 36.98 6.9 38.51Q6.5 40.04 6.03 41.66Q5.57 43.28 5.22 44.47Q4.88 45.66 4.76 46Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace97)" d="M50 39.7Q48.13 40.67 46.05 40.81Q43.96 40.95 42.16 40.3Q40.35 39.64 39.23 38.34Q38.61 37.6 38.05 35.98Q37.49 34.37 37.87 31.58Q38.24 28.97 39.64 26.31Q41.04 23.64 43.09 21.6Q45.15 19.55 47.57 18.82Q48.44 18.53 49.35 18.39Q50.25 18.25 51.74 18.36Q53.17 18.53 54.29 19.01Q55.41 19.5 55.91 20.06Q56.91 20.97 57.22 21.82Q57.53 22.67 57.47 23.47Q57.16 25.29 55.69 27.39Q54.23 29.49 51.62 30.51Q50.56 30.9 49.13 31.02Q47.7 31.13 45.21 30.68Q43.71 30.39 43.25 30.96Q42.78 31.53 42.84 33.17Q42.97 34.2 43.37 34.96Q43.78 35.73 44.9 36.01Q46.33 36.24 46.95 36.04Q47.57 35.84 48.51 35.44Q49 35.16 49.47 34.82Q49.94 34.48 50.4 34.14Q50.87 33.8 51.18 33.63Q51.49 33.4 51.8 33.34Q52.12 33.29 52.43 33.29Q53.11 33.34 53.73 33.97Q54.36 34.59 54.54 35.16Q54.54 35.61 53.92 36.44Q53.3 37.26 52.27 38.14Q51.24 39.02 50 39.7ZM49.19 27.04Q49.63 26.87 50.47 26.25Q51.31 25.63 51.99 24.92Q52.68 24.21 52.68 23.81Q52.68 23.19 51.77 22.73Q50.87 22.28 49.44 22.56Q48.94 22.67 48.26 23.19Q47.57 23.7 46.89 24.35Q46.2 25 45.71 25.6Q45.21 26.19 45.02 26.53Q45.27 26.82 46.02 26.99Q46.76 27.16 47.67 27.16Q48.57 27.16 49.19 27.04Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace162)" d="M62.2 41.46Q61.02 41.74 60.08 40.86Q59.15 39.98 58.77 38.28Q58.4 36.58 58.9 34.48Q59.21 33.8 59.4 33.15Q59.58 32.49 59.58 32.1Q59.71 31.53 60.08 30.42Q60.46 29.31 60.89 28.12Q61.33 26.93 61.73 25.99Q62.14 25.06 62.26 24.83Q62.51 24.83 62.7 24.43Q62.88 24.04 62.88 23.64Q62.88 23.19 63.1 22.62Q63.32 22.05 63.57 21.82Q63.57 21.54 63.72 21.17Q63.88 20.8 63.88 20.57Q63.88 20.35 64.03 20.12Q64.19 19.89 64.19 19.67Q64.62 18.93 65.34 17.31Q66.06 15.69 66.9 13.71Q67.74 11.72 68.48 9.79Q69.23 7.86 69.7 6.53Q70.16 5.2 70.16 4.91Q70.16 4.46 70.54 4.06Q70.91 3.66 71.41 3.66Q71.59 3.49 72.28 3.41Q72.96 3.32 73.21 3.32Q73.21 3.32 73.46 3.55Q73.71 3.78 74.21 4.23Q74.71 4.63 75.17 5.14Q75.64 5.65 75.64 6.33Q75.64 7.07 75.42 7.75Q75.2 8.43 74.64 9.59Q74.08 10.76 72.9 13.03Q72.4 14.16 71.84 15.16Q71.28 16.15 71.28 16.38Q71.28 16.6 71.07 17.06Q70.85 17.51 70.6 18.19Q70.35 18.65 69.91 19.53Q69.48 20.4 69.01 21.4Q68.55 22.39 68.23 23.1Q67.92 23.81 67.92 23.92Q67.92 24.15 67.89 24.38Q67.86 24.6 67.61 24.83Q67.36 24.83 67.33 25.14Q67.3 25.46 67.3 25.46Q67.3 26.02 66.3 28.46Q65.31 31.58 64.47 34.2Q63.63 36.81 63.63 38.4Q63.63 39.76 63.16 40.5Q62.7 41.23 62.2 41.46Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace227)" d="M74.08 41.46Q72.9 41.74 71.97 40.86Q71.03 39.98 70.66 38.28Q70.29 36.58 70.79 34.48Q71.1 33.8 71.28 33.15Q71.47 32.49 71.47 32.1Q71.59 31.53 71.97 30.42Q72.34 29.31 72.78 28.12Q73.21 26.93 73.62 25.99Q74.02 25.06 74.15 24.83Q74.39 24.83 74.58 24.43Q74.77 24.04 74.77 23.64Q74.77 23.19 74.99 22.62Q75.2 22.05 75.45 21.82Q75.45 21.54 75.61 21.17Q75.76 20.8 75.76 20.57Q75.76 20.35 75.92 20.12Q76.08 19.89 76.08 19.67Q76.51 18.93 77.23 17.31Q77.94 15.69 78.78 13.71Q79.62 11.72 80.37 9.79Q81.12 7.86 81.58 6.53Q82.05 5.2 82.05 4.91Q82.05 4.46 82.42 4.06Q82.8 3.66 83.29 3.66Q83.48 3.49 84.17 3.41Q84.85 3.32 85.1 3.32Q85.1 3.32 85.35 3.55Q85.6 3.78 86.09 4.23Q86.59 4.63 87.06 5.14Q87.53 5.65 87.53 6.33Q87.53 7.07 87.31 7.75Q87.09 8.43 86.53 9.59Q85.97 10.76 84.79 13.03Q84.29 14.16 83.73 15.16Q83.17 16.15 83.17 16.38Q83.17 16.6 82.95 17.06Q82.73 17.51 82.49 18.19Q82.24 18.65 81.8 19.53Q81.36 20.4 80.9 21.4Q80.43 22.39 80.12 23.1Q79.81 23.81 79.81 23.92Q79.81 24.15 79.78 24.38Q79.75 24.6 79.5 24.83Q79.25 24.83 79.22 25.14Q79.19 25.46 79.19 25.46Q79.19 26.02 78.19 28.46Q77.2 31.58 76.36 34.2Q75.52 36.81 75.52 38.4Q75.52 39.76 75.05 40.5Q74.58 41.23 74.08 41.46Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace292)" d="M87.59 40.44Q86.78 40.44 86.31 40.15Q85.85 39.87 85.16 39.36Q83.98 38.22 83.26 36.92Q82.55 35.61 82.73 34.65Q82.92 34.2 82.89 33.77Q82.86 33.34 82.86 33.34Q82.55 33.06 82.67 32.98Q82.8 32.89 82.92 32.66Q83.29 32.66 83.17 32.04Q83.05 31.58 83.57 30.08Q84.1 28.58 85.04 27.21Q85.41 26.65 86.16 25.71Q86.9 24.77 87.81 23.84Q88.71 22.9 89.45 22.33Q91.01 21.14 92.35 20.4Q93.69 19.67 95.06 19.38Q96.42 19.1 97.89 19.1Q99.35 19.1 100.28 20.01Q101.71 20.57 102.31 21.54Q102.9 22.5 103.08 24.04Q103.27 25.74 102.71 28.21Q102.15 30.68 99.66 33.91Q98.11 35.95 96.61 37.09Q95.12 38.22 93.31 39.19Q92.01 39.98 90.51 40.15Q89.02 40.32 87.59 40.44ZM93.94 33.51Q95.3 32.44 95.9 31.13Q96.49 29.83 97.17 28.07Q97.42 27.73 97.51 26.93Q97.61 26.14 97.55 25.37Q97.48 24.6 97.11 24.49Q96.55 24.09 95.99 24.29Q95.43 24.49 94.56 25.06Q92.69 26.48 91.1 28.32Q89.52 30.17 88.89 32.83Q88.71 34.25 89.24 34.96Q89.77 35.67 90.98 35.36Q92.19 35.05 93.94 33.51Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace357)" d="M103.88 45.72Q103.21 45.72 102.74 45.43Q102.27 45.15 102.03 44.75Q102.03 44.35 102.27 44.07Q102.52 43.79 102.98 43.39Q103.64 42.82 104.25 42Q104.87 41.18 105.41 40.32Q105.95 39.47 106.27 38.96Q106.53 38.34 106.76 37.49Q106.98 36.64 107.24 35.61Q107.24 35.16 107.27 34.79Q107.31 34.42 107.56 34.2Q108.06 33.8 108.78 33.49Q109.49 33.17 110.21 33.71Q110.92 34.25 111.3 36.41Q111.55 37.66 111.28 38.68Q111.02 39.7 110.25 41.18Q110.12 41.57 109.34 42.47Q108.57 43.38 107.8 44.15Q107.03 44.92 106.82 44.92Q106.57 44.92 106.37 45.06Q106.17 45.21 105.9 45.43Q105.63 45.66 105.12 45.69Q104.62 45.72 103.88 45.72Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace392)" d="M140.73 43.16Q140.3 42.54 139.24 42.37Q138.18 42.2 136 42.31Q135.13 42.42 134.2 42.2Q133.27 41.97 132.71 41.53Q132.15 41.08 132.27 40.61Q132.33 39.93 134.01 39.13Q135.69 38.34 138.37 38.28L140.98 38.22L141.6 37.09Q141.85 36.47 142.01 35.73Q142.17 34.99 142.6 33.68Q142.85 32.89 143.35 31.46Q143.85 30.02 144.41 28.41Q144.97 26.8 145.4 25.52Q145.84 24.23 145.96 23.7Q146.21 23.19 146.65 21.97Q147.08 20.75 147.49 19.47Q147.89 18.19 148.01 17.62Q149.63 13.14 150.13 11.35Q150.63 9.56 150.38 9.51Q150.13 9.51 149.19 9.56Q148.25 9.62 147.13 9.71Q146.01 9.79 145.14 9.91Q144.27 10.02 144.08 10.13Q143.78 10.53 143.04 9.99Q142.29 9.45 142.1 8.88Q142.04 8.37 142.1 7.92Q142.17 7.47 142.48 7.29Q142.91 6.95 144.27 6.53Q145.62 6.1 147.35 5.76Q149.07 5.42 150.5 5.25Q151.56 5.14 152.62 4.83Q153.68 4.51 154.3 4.06Q154.86 3.89 155.39 3.78Q155.92 3.66 156.48 3.72Q156.98 4 158.19 4Q159.4 4 160.77 3.95Q164.26 3.66 165.66 4.15Q167.06 4.63 167.49 5.42Q167.8 6.5 167.37 7.21Q166.93 7.92 165.88 7.86Q165.32 7.98 164.32 8.06Q163.32 8.15 161.71 8.2Q157.58 8.54 157.29 9Q157.04 9.22 156.88 9.45Q156.73 9.68 156.48 9.96Q156.54 10.19 156.2 11.3Q155.86 12.4 155.36 13.65Q155.11 14.39 154.61 15.75Q154.11 17.11 153.58 18.56Q153.06 20.01 152.62 21.17Q152.18 22.33 152 22.73Q151.75 23.24 151.59 23.84Q151.44 24.43 151.38 24.72Q150.5 27.5 149.91 29.37Q149.32 31.24 148.88 32.63Q148.43 34.02 148.07 35.3Q147.7 36.58 147.21 38.17Q147.21 38.17 148.26 38.08Q149.32 38 150.94 37.88Q153.86 37.6 154.92 37.54Q155.98 37.49 156.17 37.69Q156.35 37.88 156.54 38.4Q157.79 39.93 156.38 40.95Q154.98 41.97 151.5 41.91Q148.26 42.03 146.74 42.11Q145.21 42.2 144.78 42.37Q144.34 42.54 144.34 42.94Q144.41 43.84 143.13 44.04Q141.85 44.24 140.73 43.16Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace489)" d="M169.3 16.2Q168.68 16.26 167.77 16.2Q166.87 16.15 166.68 15.13Q166.62 14.73 166.81 14.39Q167 14.05 167.31 13.65Q168.05 12.52 169.02 11.15Q169.98 9.79 170.29 8.94Q170.29 8.71 170.36 8.54Q169.3 8.71 168.18 7.86Q167 6.84 167.52 5.17Q168.05 3.49 169.67 2.47Q170.79 1.85 171.79 1.79Q172.78 1.73 173.9 2.19Q174.96 2.75 175.65 3.92Q176.33 5.08 176.02 5.82Q175.83 7.12 175.37 8.26Q174.9 9.39 174.53 10.47Q174.15 11.72 173 13.11Q171.85 14.5 170.79 15.64Q170.85 15.86 170.42 15.92Q169.98 15.98 169.3 16.2Z"/>
+     <path class="glyph" transform="translate(27 22)" mask="url(#trace524)" d="M199.04 39.47Q198.61 39.36 197.68 38.74Q196.74 38.11 196.03 36.86Q195.31 35.61 195.37 33.63Q195.44 31.93 195.65 31.22Q195.87 30.51 195.44 30.45Q195.12 30.39 194.19 30.96Q193.26 31.53 191.76 32.78Q190.27 34.03 188.15 36.07Q187.41 36.64 186.5 37.46Q185.6 38.28 184.7 38.68Q183.8 39.08 183.11 38.51L182.49 38Q182.06 37.66 181.74 37.09Q181.43 36.52 181.56 36.13L183.3 31.7Q184.05 30.22 184.33 29.54Q184.61 28.86 184.58 28.69Q184.54 28.52 184.23 28.58Q183.86 28.63 183.18 29.17Q182.49 29.71 182.24 30.05Q181.99 30.05 181.59 30.51Q181.18 30.96 180.81 31.3Q180.44 31.64 179.5 32.58Q178.57 33.51 177.51 34.54Q176.7 35.22 175.65 36.35Q174.59 37.49 173.78 38.4Q172.97 39.3 172.78 39.3Q171.66 39.25 170.76 38.62Q169.86 38 169.55 37.09Q169.17 36.47 169.48 34.79Q169.8 33.12 170.67 29.43Q170.92 28.58 171.13 27.95Q171.35 27.33 171.6 26.7Q171.85 26.08 172.19 25.29Q172.53 24.49 173.09 23.36Q173.41 22.56 173.34 21.85Q173.28 21.14 173.22 20.69Q173.22 19.84 173.81 19.33Q174.4 18.82 175.15 18.62Q175.89 18.42 176.33 18.53Q178.07 18.7 178.69 19.67Q179.32 20.63 179.38 21.54Q179.44 22.39 179.13 23.07Q178.82 23.75 178.63 24.21L177.95 25.74Q177.33 27.04 177.05 27.64Q176.77 28.24 176.73 28.44Q176.7 28.63 176.7 28.8Q176.77 28.97 177.26 28.63Q177.76 28.29 178.48 27.7Q179.19 27.1 179.82 26.65Q180.94 25.8 182.21 24.92Q183.49 24.04 184.73 23.36Q185.98 22.67 186.78 22.45Q187.84 22.62 188.75 23.41Q189.65 24.21 189.9 24.77Q190.21 25.63 189.99 26.31Q189.77 26.99 189.65 27.56Q189.59 27.78 189.4 28.41Q189.21 29.03 189.03 29.57Q188.84 30.11 188.84 30.11Q188.84 30.11 189.21 29.77Q189.59 29.43 190.21 28.95Q190.83 28.46 191.45 28.07Q194.56 25.91 196.4 25.31Q198.24 24.72 199.54 26.31Q200.29 26.93 200.51 28.01Q200.72 29.09 200.72 30.9Q200.79 31.64 200.88 32.55Q200.97 33.46 201.13 34.14Q201.28 34.82 201.41 34.99Q201.6 35.22 202.09 35.42Q202.59 35.61 203.03 35.73Q203.9 36.13 203.99 37.18Q204.09 38.22 203.09 38.79Q202.16 39.3 201.13 39.42Q200.1 39.53 199.04 39.47Z"/>
+     <path class="glyph" transform="translate(33 76)" mask="url(#trace676)" d="M5.76 48.94Q5.39 48.81 5.24 48.55Q5.09 48.29 4.94 47.51Q4.94 46.79 4.49 46.47Q4.04 46.14 2.77 45.88Q1.95 45.17 1.42 44.22Q0.9 43.28 0.6 41.16Q0.3 39.05 0 34.88Q0.15 32.61 0.26 31.04Q0.37 29.48 0.52 28.12Q0.67 26.75 0.86 25.19Q1.05 23.62 1.42 21.28Q1.27 19.78 1.61 18.03Q1.95 16.27 1.72 15.23Q2.24 13.8 2.39 11.94Q2.54 10.09 3.07 8.66Q3.22 7.55 3.4 6.57Q3.59 5.6 3.59 4.95Q3.44 3.64 3.93 2.21Q4.41 0.78 6.06 0.13Q6.51 0 7.3 0Q8.08 0 8.53 0.13Q9.73 0.59 9.91 1.56Q10.1 2.54 10.03 3.25Q10.18 3.97 10.21 5.73Q10.25 7.48 10.06 9.6Q9.88 11.71 9.35 13.73Q8.75 16.4 8.42 19.17Q8.08 21.93 7.93 24.6Q7.63 29.94 7.33 33.45Q7.03 36.97 7.26 38.53Q7.26 38.72 7.3 39.08Q7.33 39.44 7.48 39.67Q7.63 39.9 7.86 39.9Q8.16 39.83 8.34 39.5Q8.53 39.18 8.79 38.53Q9.05 37.88 9.5 37.03Q10.48 35.4 11.49 33.48Q12.5 31.56 13.24 29.81Q14.59 27.07 15.94 25.12Q17.28 23.17 18.48 20.76Q18.93 19.72 20.09 17.73Q21.25 15.75 22.3 14.06Q23.57 12.37 24.73 10.8Q25.89 9.24 27.46 6.64Q29.63 3.51 31.2 2.05Q32.77 0.59 33.97 0.59Q34.79 0.46 35.35 0.55Q35.92 0.65 36.44 1.3Q37.04 2.02 37.19 2.93Q37.34 3.84 36.7 5.27Q36.07 6.7 34.12 9.11Q32.62 11.06 30.79 13.67Q28.96 16.27 27.42 18.58Q25.89 20.89 25.22 22Q24.84 22.71 24.54 23.49Q24.24 24.28 23.64 24.93Q22.9 25.58 21.62 27.72Q20.35 29.87 19.16 31.96Q17.81 34.69 17.02 36.22Q16.24 37.75 15.75 38.72Q15.26 39.7 14.82 40.61Q14.37 41.52 13.69 42.89Q13.32 44 12.68 44.78Q12.05 45.56 11.97 45.95Q11.45 46.66 10.14 47.44Q8.83 48.23 7.56 48.68Q6.29 49.14 5.76 48.94Z"/>
+     <path class="glyph" transform="translate(33 76)" mask="url(#trace773)" d="M31.35 43.93Q30.75 43.41 30.49 42.37Q30.23 41.33 30.3 40.32Q30.38 39.31 30.68 38.79Q30.68 38.27 30.87 37.98Q31.05 37.68 30.98 37.42Q30.9 37.16 31.13 36.51Q31.35 35.86 31.58 35.27Q32.1 34.23 32.77 32.57Q33.45 30.91 34.12 29.19Q34.79 27.46 35.24 26.2Q35.69 24.93 35.77 24.67Q35.77 23.88 36.96 23.82Q37.86 23.56 39.13 24.47Q40.41 25.38 41.15 26.42Q41.75 26.94 41.6 27.79Q41.45 28.64 40.63 30.2Q40.33 30.72 39.92 31.92Q39.51 33.13 39.36 33.91Q39.06 34.43 38.65 35.37Q38.24 36.32 37.94 37.16Q37.79 37.49 37.64 38.37Q37.49 39.24 37.26 40.16Q37.04 41.07 36.66 41.59Q35.99 44.26 34.31 44.71Q32.62 45.17 31.35 43.93ZM39.43 17.83Q38.61 17.31 38.2 16.56Q37.79 15.81 37.75 15.23Q37.71 14.64 37.86 14.51Q38.61 13.8 39.17 12.63Q39.73 11.45 40.41 10.48Q40.55 10.28 40.82 9.92Q41.08 9.57 41.38 9.5Q42.28 8.98 43.88 9.57Q45.49 10.15 46.24 11.19Q46.91 12.43 46.65 13.73Q46.39 15.03 45.04 16.47Q43.92 17.77 42.2 18.13Q40.48 18.48 39.43 17.83Z"/>
+     <path class="glyph" transform="translate(33 76)" mask="url(#trace838)" d="M50.73 45.43Q48.19 44.52 47.03 43.51Q45.87 42.5 46.09 41.72Q46.24 41.33 46.62 41Q46.99 40.68 48.3 40.71Q49.61 40.74 52.38 41.33Q53.2 41.33 54.02 41.26Q54.85 41.2 55.56 41.07Q56.27 40.94 56.72 40.74Q57.09 40.61 56.94 40.38Q56.79 40.16 56.42 39.9Q56.12 39.57 55.74 39.47Q55.37 39.37 55.07 39.37Q54.92 39.05 54.43 38.72Q53.95 38.4 53.27 38.01Q51.63 36.84 50.28 35.93Q48.94 35.01 49.23 34.56Q49.23 34.3 49.23 34.27Q49.23 34.23 49.23 34.23Q48.71 34.23 48.26 32.96Q47.81 31.69 47.81 30.65Q47.81 29.35 48.45 28.05Q49.08 26.75 50.09 25.58Q51.11 24.41 52.15 23.49Q53.57 22.32 55.18 21.18Q56.79 20.05 58.7 19.13Q60.61 18.22 62.93 17.7Q63.97 17.51 65.32 17.51Q66.67 17.51 67.27 17.83Q67.87 17.51 68.76 18Q69.66 18.48 70.56 19.33Q71.46 20.18 71.91 21.02Q71.91 21.8 71.87 22.94Q71.83 24.08 71.68 24.93Q71.53 25.77 71.01 25.77Q71.01 25.77 70.82 25.8Q70.63 25.84 70.63 26.16Q70.63 26.81 69.51 27.66Q68.09 28.51 66.82 29.03Q65.55 29.55 64.87 29.09Q64.42 28.83 64.05 28.57Q63.68 28.31 63.38 27.92Q63.38 27.92 63.19 27.63Q63 27.33 63 27.07Q63 26.81 63.23 26.59Q63.45 26.36 63.45 26.36Q64.5 25.51 65.06 24.8Q65.62 24.08 65.85 23.53Q66.07 22.97 66.07 22.65Q66.07 22.26 65.88 22.16Q65.7 22.06 65.1 22.06Q64.72 22.06 63.49 22.58Q62.25 23.1 60.91 23.85Q59.56 24.6 58.81 25.19Q58.51 25.64 58.4 25.77Q58.29 25.9 57.99 25.9Q57.99 25.64 57.61 25.97Q57.24 26.29 56.72 26.88Q56.19 27.46 55.67 28.12Q55.15 28.77 54.85 29.16Q54.77 29.74 54.51 30.23Q54.25 30.72 54.32 31.24Q54.4 31.89 55.07 32.48Q55.74 33.06 57.02 33.97Q59.63 35.66 60.94 36.64Q62.25 37.62 62.78 38.2Q63.3 38.79 63.45 39.37Q64.72 41.39 63.75 42.86Q62.78 44.32 60.76 45.1Q60.01 45.43 58.14 45.72Q56.27 46.01 54.21 45.98Q52.15 45.95 50.73 45.43Z"/>
+     <path class="glyph" transform="translate(33 76)" mask="url(#trace903)" d="M76.84 42.56Q76.32 42.63 75.68 42.21Q75.05 41.78 74.53 41.46Q73.78 40.68 73.48 40.09Q73.18 39.5 73.18 38.79Q73.18 38.07 73.33 37.1Q73.7 36.06 74.23 34.3Q74.75 32.54 75.5 30.52Q75.65 29.74 76.06 28.67Q76.47 27.59 76.92 26.59Q77.37 25.58 77.59 25.06Q78.12 23.43 78.68 21.93Q79.24 20.44 80.06 18.48Q80.89 16.53 82.08 13.54Q83.73 9.63 84.55 7.68Q85.37 5.73 85.75 4.88Q86.12 4.04 86.27 3.51Q86.27 2.99 87.13 2.51Q87.99 2.02 88.67 2.02Q89.71 2.08 90.69 3.09Q91.66 4.1 92.03 5.5Q92.41 6.9 91.51 8.2Q90.31 10.54 89.15 13.44Q87.99 16.34 86.87 19.2Q85.75 22.06 84.63 24.47Q84.55 24.8 84.14 25.58Q83.73 26.36 83.43 26.88Q83.13 27.4 82.87 27.85Q82.61 28.31 82.61 28.31Q82.53 28.7 82.31 29.42Q82.08 30.13 81.86 30.65Q81.78 30.98 81.63 31.5Q81.48 32.02 81.41 32.54Q81.78 32.15 82.46 31.6Q83.13 31.04 84.18 30.2Q85.37 29.29 86.27 28.64Q87.17 27.99 88.07 27.46Q88.89 26.94 89.6 26.49Q90.31 26.03 90.31 26.03Q90.46 25.84 90.65 25.58Q90.84 25.32 91.06 25.25Q91.21 25.12 91.58 24.89Q91.96 24.67 92.33 24.41Q93.01 24.02 93.75 23.75Q94.5 23.49 95.33 23.36Q96.15 23.23 96.9 23.23Q97.8 23.23 98.77 23.85Q99.74 24.47 100.56 25.58Q101.31 26.42 101.5 27.56Q101.69 28.7 101.54 30.59Q101.54 31.11 101.2 32.54Q100.86 33.97 100.71 34.69L100.04 36.9H100.64Q101.46 36.64 102.25 36.84Q103.03 37.03 103.03 37.03Q103.41 37.23 103.74 37.49Q104.08 37.75 104.38 37.88Q104.83 38.4 104.23 39.37Q103.63 40.35 102.88 40.74Q101.09 41.78 99.7 42.04Q98.32 42.3 96.82 41.59Q95.4 40.74 94.91 39.57Q94.43 38.4 94.5 36.38Q94.8 33.52 94.88 32.25Q94.95 30.98 94.13 30.98Q93.23 30.98 91.7 31.73Q90.16 32.48 88.29 33.74Q86.42 35.01 84.59 36.54Q82.76 38.07 81.33 39.63Q80.44 40.61 79.39 41.55Q78.34 42.5 76.84 42.56Z"/>
+     <path class="glyph" transform="translate(33 76)" mask="url(#trace1000)" d="M115.53 43.08Q114.41 43.08 113.28 41.62Q112.16 40.16 111.53 38.01Q110.89 35.86 111.04 33.78Q111.04 31.69 111.3 30.43Q111.56 29.16 111.86 27.92Q112.09 27.53 112.12 27.27Q112.16 27.01 112.27 26.42Q112.39 25.84 112.76 24.47Q113.06 23.36 113.4 22.65Q113.73 21.93 113.96 21.67Q114.86 20.63 115.98 20.4Q117.1 20.18 118.04 20.63Q118.97 21.09 119.12 22Q119.57 22.32 119.61 23.46Q119.64 24.6 119.42 25.8Q119.2 27.01 118.75 27.53Q118.6 27.85 118.41 29.22Q118.22 30.59 118.04 32.09Q117.85 33.58 117.62 34.49Q117.4 35.66 117.81 35.96Q118.22 36.25 119.31 35.37Q120.39 34.49 122.19 32.22Q123.68 30.26 124.4 29.16Q125.11 28.05 125.52 27.14Q125.93 26.23 126.45 24.99Q126.83 23.95 127.16 23.3Q127.5 22.65 127.8 22.39Q128.62 21.35 130.01 21.51Q131.39 21.67 132.29 22.19Q133.19 22.97 133.37 24.31Q133.56 25.64 132.66 27.2Q132.06 28.25 131.5 29.66Q130.94 31.08 130.61 32.53Q130.27 33.97 130.27 35.01Q130.27 36.32 130.68 36.54Q131.09 36.77 131.69 36.77Q132.59 36.77 133.41 36.22Q134.23 35.66 135.81 34.21Q136.48 33.62 137.45 32.46Q138.42 31.3 139.36 30.01Q140.3 28.71 140.93 27.71Q141.57 26.71 141.57 26.45Q141.57 26.05 142.24 25.32Q142.69 24.8 142.95 24.5Q143.21 24.21 143.96 23.88Q144.56 23.62 145.31 23.79Q146.06 23.95 146.58 24.47Q146.95 24.73 147.14 25.74Q147.33 26.75 147.33 27.53Q147.1 28.25 146.67 29.52Q146.24 30.8 145.74 31.93Q145.23 33.06 144.86 33.45Q144.56 33.71 143.81 34.4Q143.06 35.08 142.47 35.86Q140.59 37.81 139.77 38.4Q138.95 38.98 138.35 39.5Q136.78 40.87 134.76 41.68Q132.74 42.5 130.94 42.6Q129.15 42.69 128.1 42.04Q125.78 41 125.78 38.53Q125.78 38.01 125.59 37.58Q125.41 37.16 125.41 37.16Q125.11 37.16 124.62 37.29Q124.13 37.42 123.61 38.2Q122.94 39.31 121.33 40.45Q119.72 41.59 118.07 42.34Q116.43 43.08 115.53 43.08Z"/>
+     <path class="glyph" transform="translate(33 76)" mask="url(#trace1097)" d="M151.74 43.67Q151.44 43.15 150.43 42.63Q149.42 42.11 149.42 41.85Q149.42 41.59 149.09 41.03Q148.75 40.48 148.45 40.22Q148.08 39.83 148.68 38.3Q149.27 36.77 150.47 34.56Q151.67 32.35 153.09 30.07Q153.69 29.55 154.29 28.7Q154.89 27.85 155.19 27.59Q155.19 27.33 155.41 27.11Q155.63 26.88 155.93 26.88L156.53 25.84Q156.68 25.58 157.45 24.8Q158.22 24.02 159.36 23.07Q160.5 22.13 161.65 21.28Q162.8 20.42 163.57 20.05Q165.14 19.13 166.82 19.2Q168.5 19.26 169.7 20.11Q169.93 20.31 170.71 20.89Q171.5 21.48 172.51 22.19Q173.52 22.91 174.27 23.49L177.03 25.64L175.73 28.9Q174.79 31.5 175.26 33.45Q175.72 35.4 176.66 36.84Q177.03 37.55 177.67 37.94Q178.31 38.33 179.35 38.46Q179.95 38.53 180.48 38.85Q181 39.18 181 39.9Q181 41.46 180.36 42.14Q179.73 42.82 178.98 42.95Q176.51 43.21 174.27 42.5Q172.02 41.78 170.23 38.79Q169.93 38.4 169.44 37.32Q168.95 36.25 168.88 35.93Q168.58 36.25 168.09 36.74Q167.61 37.23 167.16 37.62Q161.84 42.3 158.05 43.7Q154.25 45.1 151.74 43.67ZM155.86 38.27Q156.38 38.33 157.51 37.78Q158.63 37.23 160.5 35.93Q163.04 34.04 164.69 32.8Q166.33 31.56 167.91 29.61L169.55 27.27Q168.8 25.77 168.21 25.32Q167.61 24.86 167.01 24.86Q166.04 24.86 164.69 25.94Q163.34 27.01 161.66 29.06Q159.97 31.11 157.88 34.17Q156.91 35.6 156.38 36.93Q155.86 38.27 155.86 38.27Z"/>
+     <path class="penTrace" style="--wait:1217ms;--draw:205ms" pathLength="1" d="M44 135Q109 128 178 134" stroke="currentColor" stroke-linecap="round" stroke-width="3" fill="none"/>
+    </g>
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M248 63C292 72 301 119 260 125C225 129 229 91 259 94C289 97 311 119 313 151" stroke-dasharray="5 5" stroke-width="2.6"/>
      <path d="M304 142L313 155L321 141" stroke-width="3.5"/>
     </g>
     <g class="cutout">
      <!-- Hoodie, neck, animated curls and selfie pose. -->
-     <g stroke="#171717" stroke-width="4" stroke-linejoin="round">
+     <g stroke="var(--seam)" stroke-width="4" stroke-linejoin="round">
       <path fill="url(#hood)" d="M70 670L96 578Q107 498 160 476L201 458Q181 419 216 396Q237 383 278 386L351 391Q396 393 400 437L454 461L461 682Z"/>
-      <path d="M202 457Q220 465 264 505L315 538L379 455L363 404L232 398Z" fill="#111"/>
-      <path fill="#ae7866" d="M256 362L258 419L239 439Q251 475 309 488Q358 464 360 431L347 362Z"/>
-      <path fill="#65473b" stroke="none" d="M257 410L260 435Q299 469 351 422L347 377Z"/>
-      <path fill="#222" d="M234 428Q253 465 305 476Q341 463 364 422L348 498L312 535L258 491Z"/>
-      <path d="M225 396Q182 436 271 478L313 529Q239 483 201 458Q178 418 225 396Z" fill="#404040"/>
-      <path d="M366 409Q377 439 334 478L310 533Q347 491 398 449Q402 407 366 409Z" fill="#323232"/>
-      <path fill="#141414" stroke="none" d="M173 530L195 575L190 538L207 591L210 564L260 650H141Z"/>
-      <path d="M102 643Q121 532 163 501M156 529L126 606L163 566M224 447L262 471M378 449L351 475" fill="none" stroke="#585858" stroke-linecap="round"/>
+      <path d="M202 457Q220 465 264 505L315 538L379 455L363 404L232 398Z" fill="var(--seam)"/>
+      <path fill="var(--neck)" d="M256 362L258 419L239 439Q251 475 309 488Q358 464 360 431L347 362Z"/>
+      <path fill="var(--shade)" stroke="none" d="M257 410L260 435Q299 469 351 422L347 377Z"/>
+      <path fill="var(--hood-shadow)" d="M234 428Q253 465 305 476Q341 463 364 422L348 498L312 535L258 491Z"/>
+      <path d="M225 396Q182 436 271 478L313 529Q239 483 201 458Q178 418 225 396Z" fill="var(--hood-light)"/>
+      <path d="M366 409Q377 439 334 478L310 533Q347 491 398 449Q402 407 366 409Z" fill="var(--hood-mid)"/>
+      <path fill="var(--hood-shadow)" stroke="none" d="M173 530L195 575L190 538L207 591L210 564L260 650H141Z"/>
+      <path d="M102 643Q121 532 163 501M156 529L126 606L163 566M224 447L262 471M378 449L351 475" fill="none" stroke="var(--crease)" stroke-linecap="round"/>
      </g>
      <g transform="translate(137 154) scale(3.17)" id="posterHeadSlot"></g>
      <g stroke-linecap="round" fill="none">
-      <path d="M276 510Q275 544 267 587M343 507L346 577" stroke="#080808" stroke-width="10"/>
-      <path d="M276 510Q275 544 267 587M343 507L346 577" stroke="#636363" stroke-width="3.4"/>
-      <path d="M267 587L266 601M346 577L347 590" stroke="#a9a9a9" stroke-width="5"/>
+      <path d="M276 510Q275 544 267 587M343 507L346 577" stroke="var(--seam)" stroke-width="10"/>
+      <path d="M276 510Q275 544 267 587M343 507L346 577" stroke="var(--cord)" stroke-width="3.4"/>
+      <path d="M267 587L266 601M346 577L347 590" stroke="var(--paper-edge)" stroke-width="5"/>
      </g>
      <g transform="translate(117 194) scale(3.12)" id="posterPhoneSlot"></g>
-     <path fill="#272727" stroke="#121212" stroke-width="5" d="M364 546L453 514L463 657H332Q324 619 357 575Q346 557 364 546Z"/>
-     <path stroke="#494949" fill="none" stroke-width="5" d="M357 576L435 549M389 577L362 624"/>
+     <path fill="var(--hood-mid)" stroke="var(--seam)" stroke-width="5" d="M364 546L453 514L463 657H332Q324 619 357 575Q346 557 364 546Z"/>
+     <path stroke="var(--crease)" fill="none" stroke-width="5" d="M357 576L435 549M389 577L362 624"/>
     </g>
-    <g class="posterTitle" font-size="64" fill="#101011" transform="translate(80 604) rotate(-90)">
-     <text textLength="412" lengthAdjust="spacingAndGlyphs">FULL-STACK</text>
-     <text y="65" textLength="448" lengthAdjust="spacingAndGlyphs" stroke="#ffdf00" stroke-width="4" paint-order="stroke fill">DEVELOPER</text>
+    <!-- Lettering drawn from Anton Regular and Caveat Bold (Google Fonts, SIL OFL 1.1). -->
+    <g id="titleLayer">
+     <g class="posterTitle" transform="translate(0 608) rotate(-90)">
+      <g id="wordFULL" transform="translate(0 25)" aria-label="FULL"><path id="lettersFULL" class="wordShape" d="M0 55.5V0H30.56V10.82H15.37V19.64H29.78V30.33H15.37V55.5ZM56.17 56Q46.62 56 42.1 52.11Q37.59 48.21 37.59 40.64V0H52.43V40.2Q52.43 41.59 52.65 42.87Q52.87 44.14 53.65 44.96Q54.43 45.78 56.17 45.78Q57.94 45.78 58.73 44.98Q59.51 44.18 59.7 42.88Q59.9 41.59 59.9 40.2V0H74.74V40.64Q74.74 48.21 70.23 52.11Q65.71 56 56.17 56ZM83.64 55.5V0H98.92V46.04H114.63V55.5ZM122.01 55.5V0H137.29V46.04H153V55.5Z"/></g>
+      <path d="M161 51H181" stroke="currentColor" stroke-width="8"/>
+      <g id="wordSTACK" transform="translate(189 25)" aria-label="STACK"><path id="lettersSTACK" class="wordShape" d="M19.01 56Q8.92 56 4.46 52.25Q0 48.5 0 40.31V34.94H14.57V41.81Q14.57 43.72 15.35 44.8Q16.12 45.88 18.05 45.88Q20.06 45.88 20.83 45Q21.61 44.12 21.61 42.12Q21.61 39.59 20.94 37.89Q20.27 36.19 18.61 34.64Q16.96 33.09 14.03 31.03L7.41 26.34Q0 21.12 0 14.41Q0 7.38 4.38 3.69Q8.75 0 17.04 0Q27.18 0 31.43 4.03Q35.68 8.06 35.68 16.28H20.69V12.5Q20.69 11.38 19.83 10.75Q18.97 10.12 17.5 10.12Q15.75 10.12 14.93 10.86Q14.11 11.59 14.11 12.75Q14.11 13.91 14.95 15.25Q15.79 16.59 18.26 18.34L26.76 24.44Q29.31 26.25 31.45 28.27Q33.59 30.28 34.88 32.95Q36.18 35.62 36.18 39.47Q36.18 47.22 32.35 51.61Q28.52 56 19.01 56ZM50.34 55.5V11.06H41.58V0.5H73.83V11.06H65.08V55.5ZM78.86 55.5 85.97 0.5H110.98L117.97 55.5H104.02L102.98 46.62H94.1L93.18 55.5ZM95.15 37.84H101.85L98.62 9.88H97.95ZM142.59 56Q134.59 56 129.72 52.28Q124.84 48.56 124.84 41.88V16.5Q124.84 8.5 129.09 4.25Q133.34 0 142.93 0Q148.16 0 152.25 1.44Q156.33 2.88 158.67 5.73Q161.02 8.59 161.02 12.94V22.44H146.36V14.31Q146.36 11.84 145.52 10.98Q144.69 10.12 142.93 10.12Q140.88 10.12 140.16 11.23Q139.45 12.34 139.45 14.19V41.72Q139.45 44 140.35 44.94Q141.25 45.88 142.93 45.88Q144.81 45.88 145.59 44.72Q146.36 43.56 146.36 41.72V31.81H161.19V42.22Q161.19 49.47 156.29 52.73Q151.39 56 142.59 56ZM169.02 55.5V0.5H183.59V22.53L190.46 0.5H205.28L197.03 25.69L207 55.5H191.71L183.67 28.88V55.5Z"/></g>
+      <g id="wordDEVELOPER" transform="translate(0 92)" aria-label="DEVELOPER"><path id="lettersDEVELOPER" class="wordShape" d="M0 57.48V0.52H24.82Q34.56 0.52 39.49 3.93Q44.41 7.35 44.41 13.92V40.59Q44.41 48.68 39.92 53.08Q35.44 57.48 24.21 57.48ZM18.15 47.42H21.28Q26.26 47.42 26.26 44.37V14.99Q26.26 12.14 25.05 11.31Q23.85 10.49 20.15 10.49H18.15ZM55.38 57.48V0.52H91.49V11.52H73.74V22.62H90.77V33.34H73.74V46.38H92.67V57.48ZM110.51 57.48 99.38 0.49H116.56L123.18 39.26L129.08 0.49H146.26L135.13 57.48ZM155.08 57.48V0.52H191.18V11.52H173.44V22.62H190.46V33.34H173.44V46.38H192.36V57.48ZM201.9 57.48V0.52H219.95V47.77H238.51V57.48ZM268.77 58Q257.95 58 252.23 53.87Q246.51 49.75 246.51 41.95V14.89Q246.51 7.57 252.18 3.79Q257.85 0 268.77 0Q279.69 0 285.36 3.79Q291.03 7.57 291.03 14.89V41.95Q291.03 49.75 285.31 53.87Q279.59 58 268.77 58ZM268.92 47.51Q273.03 47.51 273.03 42.5V14.69Q273.03 10.49 269.03 10.49Q264.51 10.49 264.51 14.79V42.56Q264.51 45.22 265.54 46.36Q266.56 47.51 268.92 47.51ZM301.9 57.48V0.52H325.74Q333.23 0.52 337.62 2.62Q342 4.73 343.9 8.61Q345.79 12.49 345.79 17.87Q345.79 23.04 344.21 26.88Q342.62 30.72 338.54 32.82Q334.46 34.92 326.97 34.92H319.64V57.48ZM319.64 24.7H320.67Q325.69 24.7 326.82 22.92Q327.95 21.14 327.95 17.67Q327.95 14.44 326.85 12.67Q325.74 10.91 321.64 10.91H319.64ZM355.08 57.48V0.52H391.18V11.52H373.44V22.62H390.46V33.34H373.44V46.38H392.36V57.48ZM401.9 57.48V0.52H429.59Q436.51 0.52 440.05 2.51Q443.59 4.5 444.79 8.08Q446 11.65 446 16.47Q446 21.14 444.13 23.92Q442.26 26.7 437.08 27.77Q441.33 28.32 443.05 30.44Q444.77 32.56 444.77 35.93V57.48H426.97V35.18Q426.97 32.69 425.36 32.09Q423.74 31.49 420.15 31.49V57.48ZM420.26 21.62H424.62Q428.36 21.62 428.36 16.47Q428.36 13.14 427.54 12.1Q426.72 11.07 424.46 11.07H420.26Z"/></g>
+     </g>
     </g>
-    <use href="#starlet" x="388" y="86"/>
-    <use href="#starlet" transform="translate(367 110) scale(.58)"/>
    </svg>
   </div>
-  </div>
+  </div></div>
   <div id="haloClip" aria-hidden="true"><div id="halo"></div></div>
   <svg id="draft" aria-hidden="true"><g id="lines"></g><g id="signature"></g></svg>
   <!-- The nib is the origin of this local coordinate system. The pen sits between the fingers. -->
@@ -1043,7 +1290,7 @@ function animate(now){
 }
 function resetTilt(){
  card.classList.remove('tilt');
- card.style.removeProperty('--rx');card.style.removeProperty('--ry');
+ grip.style.removeProperty('--rx');grip.style.removeProperty('--ry');
 }
 // Reuse the animated character's exact paths, with separate poses on the poster.
 const turntable=byId('turntable'),reverse=byId('reverse');
@@ -1052,29 +1299,304 @@ for(const [source,id] of [['headMotion','posterHead'],['phoneMotion','posterPhon
  layer.id=id;
  byId(id+'Slot').append(layer);
 }
-let turn=null;
-function stopTurn(){
- if(turn){turn.cancel();turn=null}
- turntable.classList.remove('spinning');
+// Extrude the outer rounded rectangle, with straight sides and curved corner strips.
+const grip=byId('grip'), rim=byId('rim');
+function buildRim(){
+ const parts=document.createDocumentFragment();
+ function panel(x,y,length,bearing){
+  const side=document.createElement('i');
+  side.style.cssText='--x:'+x+';--y:'+y+';--length:'+length+';--bearing:'+bearing+'deg';
+  if(bearing===90)side.className='long-edge';
+  parts.append(side);
+ }
+ for(const edge of ['0%','100%']){
+  panel(edge,'50%','calc(100% - 67px)',90);
+  panel('50%',edge,'calc(100% - 67px)',0);
+ }
+ const radius=34, slices=9, step=Math.PI/(2*slices);
+ const span=2*radius*Math.sin(step/2);
+ for(let n=0;n<4*slices;n++){
+  const theta=step*(n+.5);
+  const at=component=>{
+   const offset=(radius-radius*Math.cos(step/2)*Math.abs(component)).toFixed(3)+'px';
+   return component<0?offset:'calc(100% - '+offset+')';
+  };
+  panel(at(Math.cos(theta)),at(Math.sin(theta)),(span+.35)+'px',90+theta*180/Math.PI);
+ }
+ rim.append(parts);
 }
-function showReverse(){
+buildRim();
+// Coordinates below are in the reverse artwork's 424 x 640 viewBox.
+const head=byId('posterHead'),lids=head.querySelector('.eyelids'),look=head.querySelector('.look');
+const openEye=svg(lids,'g',{class:'openEye'}),leftGaze=svg(openEye,'g',{class:'look',fill:'#261827',stroke:'none'});
+openEye.prepend(lids.querySelector('path'));
+leftGaze.append(look.querySelector('circle'),look.querySelector('g').querySelector('circle'));
+leftGaze.lastChild.setAttribute('fill','white');
+svg(lids,'path',{class:'winkLine',d:'M32 57Q38 51 46 57',fill:'none',stroke:'#342038','stroke-width':2.15});
+const skyArt=reverse.querySelectorAll(':scope > svg > .day,:scope > svg > .night');
+const cutout=reverse.querySelector('.cutout'),titleLayer=byId('titleLayer');
+let posterFrame=0,posterTime=0,greetTimer=0,wposterTimer=0;
+let focusX=0,focusY=0,depthX=0,depthY=0,eyeX=0,eyeY=0,aimX=0,aimY=0;
+function signPoster(){
+ if(reverse.classList.contains('signing')||reverse.classList.contains('signed'))return;
+ const done=()=>{reverse.classList.replace('signing','signed')};
+ reverse.classList.add('signing');
+ if(reduced.matches)done();else greetTimer=setTimeout(done,1580);
+}
+function resetSignature(){
+ clearTimeout(greetTimer);
+ reverse.classList.remove('signing','signed');
+}
+function wink(){
+ if(head.classList.contains('wink'))return;
+ head.classList.add('wink');
+ wposterTimer=setTimeout(()=>head.classList.remove('wink'),780);
+}
+function posterPoint(event){
+ const box=stage.getBoundingClientRect();
+ return {x:(event.clientX-box.left)*424/box.width,y:(event.clientY-box.top)*640/box.height};
+}
+function onPortrait(x,y){
+ return x>156&&(((x-287)/139)**2+((y-314)/155)**2<1||y>434);
+}
+function animatePoster(){
+ if(!posterFrame)posterFrame=requestAnimationFrame(tickPoster);
+}
+function watchPoster(event){
+ if(playing||!backUp||turn||drag?.active||event.pointerType==='touch')return;
+ const {x,y}=posterPoint(event);
+ const inside=x>=0&&x<=424&&y>=0&&y<=640;
+ stage.classList.toggle('overPortrait',inside&&onPortrait(x,y));
+ focusX=inside&&!reduced.matches?x/212-1:0;
+ focusY=inside&&!reduced.matches?y/320-1:0;
+ // Compensate for the tilted head so both pupils look toward the pointer.
+ const dx=x-285,dy=y-330,length=Math.max(Math.hypot(dx,dy),55);
+ aimX=reduced.matches?0:(dx*.974-dy*.225)/length*2.2;
+ aimY=reduced.matches?0:(dy*.974+dx*.225)/length*1.42;
+ animatePoster();
+}
+function tapPoster(event){
+ const {x,y}=posterPoint(event);
+ if(onPortrait(x,y))wink();
+}
+function leavePoster(){
+ focusX=focusY=aimX=aimY=0;
+ stage.classList.remove('overPortrait');
+ animatePoster();
+}
+function placeLayers(){
+ for(const group of skyArt)group.setAttribute('transform','translate('+(-4-depthX*4)+' '+(-3-depthY*3)+') scale(1.015)');
+ cutout.setAttribute('transform','translate('+(depthX*5.5)+' '+(depthY*4.2)+')');
+ titleLayer.setAttribute('transform','translate('+(depthX*2)+' '+(depthY*2)+')');
+ const gaze='translate('+(eyeX-.5)+' '+eyeY+')';
+ leftGaze.setAttribute('transform',gaze);look.setAttribute('transform',gaze);
+}
+function resetPoster(){
+ cancelAnimationFrame(posterFrame);
+ clearTimeout(wposterTimer);
+ posterFrame=posterTime=0;
+ head.classList.remove('wink');stage.classList.remove('overPortrait');
+ focusX=focusY=depthX=depthY=eyeX=eyeY=aimX=aimY=0;
+ placeLayers();
+}
+function tickPoster(now){
+ posterFrame=0;
+ const dt=posterTime?bounded(now-posterTime,1,180):16;
+ posterTime=now;
+ const gain=1-Math.exp(-dt/85);
+ depthX+=(focusX-depthX)*gain;depthY+=(focusY-depthY)*gain;
+ eyeX+=(aimX-eyeX)*gain;eyeY+=(aimY-eyeY)*gain;
+ let moving=Math.abs(depthX-focusX)+Math.abs(depthY-focusY)+Math.abs(eyeX-aimX)+Math.abs(eyeY-aimY)>.006;
+ if(moving)placeLayers();
+ if(moving)animatePoster();else posterTime=0;
+}
+window.addEventListener('pointermove',watchPoster,{passive:true});
+document.documentElement.addEventListener('pointerleave',event=>{
+ if(backUp&&event.pointerType==='mouse')leavePoster();
+});
+window.addEventListener('blur',resetPoster);
+let turn=null,backUp=false,drag=null,angle=0,motionFrame=0,trackTime=0;
+let cardWidth=stage.clientWidth;
+const rotation=degrees=>'rotateY('+degrees+'deg)';
+function renderAngle(value){
+ angle=value;
+ const side=Math.cos(value*Math.PI/180);
+ if(side<-.68)signPoster();else if(side>.05)resetSignature();
+ const edge=Math.sin(value*Math.PI/180);
+ const amount=Math.abs(edge)<.00001?0:Math.abs(edge);
+ // Let the farther side recede. The near edge stays close to its original size.
+ const depth=amount*cardWidth*.46;
+ turntable.style.transform='translateZ(calc(-1 * var(--half) - '+depth+'px)) '+rotation(value);
+ turntable.style.setProperty('--light-falloff',amount.toFixed(3));
+ turntable.classList.toggle('from-left',edge<0);
+}
+function cancelMotion(){
+ cancelAnimationFrame(motionFrame);
+ motionFrame=trackTime=0;
+ turn=null;
+}
+function stopTurn(){
+ cancelMotion();
+ if(drag&&stage.hasPointerCapture(drag.id))stage.releasePointerCapture(drag.id);
+ drag=null;
+ stage.classList.remove('dragging');
+ turntable.classList.remove('spinning','gentle');
+ reverse.style.removeProperty('opacity');
+}
+function resetTurn(){
+ resetSignature();resetPoster();
  stopTurn();
+ stage.removeAttribute('tabindex');
+ stage.removeAttribute('aria-label');
+ turntable.classList.remove('back-up');
+ backUp=false;
+ angle=0;
+ turntable.style.removeProperty('transform');
+ turntable.style.removeProperty('--light-falloff');
+}
+function restOn(back){
+ // A second pointer-down may arrive just before the previous snap completes.
+ const pending=drag&&!drag.active?drag:null;
+ stopTurn();
+ drag=pending;
+ backUp=back;
+ // Equivalent angles are normalized only at rest, never during a gesture.
+ renderAngle(back?180:0);
+ card.inert=back;
+ turntable.classList.toggle('back-up',back);
+ stage.tabIndex=0;
+ stage.setAttribute('aria-label',(back?'Hello, I’m Vishwa. Full-Stack Developer. Back':'Profile front')+
+  '. Drag horizontally or press the left or right arrow key to flip.');
+}
+function startManual(){
+ resetPoster();
+ cancelMotion();
+ clearPointer();
+ stage.focus({preventScroll:true});
+ card.inert=true;
+ turntable.classList.add('spinning');
+}
+function schedule(){
+ if(!motionFrame&&!document.hidden)motionFrame=requestAnimationFrame(updateTurn);
+}
+function updateTurn(now){
+ motionFrame=0;
+ if(document.hidden)return;
+ const dt=trackTime?Math.min(60,now-trackTime):16;
+ trackTime=now;
+ if(drag?.active){
+  // A short, frame-rate independent filter smooths sparse mouse and touch events.
+  const diff=drag.target-angle;
+  if(Math.abs(diff)<.08){renderAngle(drag.target);return}
+  renderAngle(angle+diff*(1-Math.exp(-dt/21)));
+  schedule();
+  return;
+ }
+ if(!turn)return;
+ turn.elapsed+=dt;
+ const t=Math.min(1,turn.elapsed/turn.duration);
+ if(turn.intro){
+  if(turn.gentle){
+   if(t>=.19)signPoster();
+   reverse.style.opacity=ease((t-.12)/.10)*(1-ease((t-.88)/.12));
+  }else{
+   const value=180*(ease((t-.12)/.22)+ease((t-.78)/.22));
+   if(value!==angle)renderAngle(value);
+  }
+ }else{
+  renderAngle(turn.from+(turn.goal-turn.from)*(1-(1-t)**3));
+ }
+ if(t>=1){restOn(turn.back);return}
+ schedule();
+}
+function settle(goal){
+ const distance=Math.abs(goal-angle);
+ const back=Math.abs(goal/180)%2===1;
+ if(distance<.2){restOn(back);return}
+ turn={from:angle,goal,back,elapsed:0,duration:reduced.matches?80:140+distance*1.55};
+ trackTime=0;
+ schedule();
+}
+stage.addEventListener('dragstart',event=>event.preventDefault());
+stage.addEventListener('pointerdown',event=>{
+ if(playing||turn?.intro||drag||!event.isPrimary||event.button!==0)return;
+ cardWidth=stage.clientWidth;
+ drag={id:event.pointerId,x:event.clientX,y:event.clientY,last:event.clientX,
+       time:event.timeStamp,width:cardWidth,velocity:0,active:false};
+});
+function trackDrag(event){
+ const d=drag;
+ if(!d||event.pointerId!==d.id)return;
+ const dx=event.clientX-d.x,dy=event.clientY-d.y;
+ if(!d.active){
+  if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+  if(Math.abs(dy)>Math.abs(dx)){drag=null;return}
+  if(!stage.hasPointerCapture(d.id))stage.setPointerCapture(d.id);
+  d.active=true;
+  d.target=angle;
+  d.home=Math.round(angle/180)*180;
+  stage.classList.add('dragging');
+  startManual();
+ }
+ const elapsed=Math.max(event.timeStamp-d.time,1);
+ const speed=bounded((event.clientX-d.last)/elapsed,-2,2);
+ d.velocity=elapsed>95?speed:.45*d.velocity+.55*speed;
+ d.time=event.timeStamp;
+ d.last=event.clientX;
+ // Keep the grip responsive even after dragging past a fully turned face.
+ d.target=bounded(d.target+180*(event.clientX-d.x)/(d.width*.59),d.home-180,d.home+180);
+ d.x=event.clientX;
+ schedule();
+}
+function endDrag(event,cancelled=false){
+ const d=drag;
+ if(!d||(event&&event.pointerId!==d.id))return;
+ if(d.active&&!cancelled&&event.clientX!==d.last)trackDrag(event);
+ drag=null;
+ if(!d.active){
+  if(backUp&&!turn&&!cancelled&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8)tapPoster(event);
+  return;
+ }
+ if(stage.hasPointerCapture(d.id))stage.releasePointerCapture(d.id);
+ stage.classList.remove('dragging');
+ // More than a quarter-width, or a quick intentional flick, carries the card over.
+ const travel=d.target-d.home;
+ const speed=!cancelled&&event.timeStamp-d.time<85?d.velocity:0;
+ const projected=travel+bounded(speed*38,-47,47);
+ const flip=!cancelled&&Math.abs(travel)>=24&&Math.abs(projected)>=73;
+ settle(d.home+(flip?Math.sign(travel)*180:0));
+}
+window.addEventListener('pointermove',trackDrag,{passive:true});
+window.addEventListener('pointerup',event=>endDrag(event));
+window.addEventListener('pointercancel',event=>endDrag(event,true));
+stage.addEventListener('lostpointercapture',event=>{
+ if(event.target===stage)endDrag(event,true);
+});
+window.addEventListener('blur',()=>endDrag(null,true));
+stage.addEventListener('keydown',event=>{
+ if(playing||turn||drag||event.target!==stage||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+ if(backUp&&(event.key==='Enter'||event.key===' ')){event.preventDefault();wink();return}
+ if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+ event.preventDefault();
+ startManual();
+ settle(angle+(event.key==='ArrowLeft'?-180:180));
+});
+function showReverse(){
+ resetTurn();
+ cardWidth=stage.clientWidth;
  turntable.classList.add('spinning');
  card.inert=true;
- const pose=(offset,deg)=>({offset,transform:'rotateY('+deg+'deg)',easing:'cubic-bezier(.48,0,.22,1)'});
- // The half-turn rests face-on so the greeting is easy to read.
- const frames=[pose(0,0),pose(.12,0),pose(.34,180),pose(.78,180),pose(1,360)];
- const fade=[{opacity:0,offset:0},{opacity:0,offset:.12},{opacity:1,offset:.22},
-             {opacity:1,offset:.88},{opacity:0,offset:1}];
  const gentle=reduced.matches;
- if(!turntable.animate){stopTurn();card.inert=false;return}
- turn=(gentle?reverse:turntable).animate(gentle?fade:frames,{duration:gentle?3200:5100,fill:'both'});
- turn.onfinish=()=>{stopTurn();card.inert=false};
- if(document.hidden)turn.pause();
+ if(gentle){turntable.classList.add('gentle');reverse.style.opacity=0}
+ turn={intro:true,back:false,gentle,elapsed:0,duration:gentle?3200:5100};
+ schedule();
 }
 document.addEventListener('visibilitychange',()=>{
- if(!turn)return;
- if(document.hidden)turn.pause();else turn.play();
+ if(document.hidden){
+  endDrag(null,true);
+  cancelAnimationFrame(motionFrame);
+  motionFrame=trackTime=0;
+ }else if(turn)schedule();
 });
 function finish(){
  cancelAnimationFrame(frame);
@@ -1084,7 +1606,7 @@ function finish(){
  showReverse();
 }
 function launch(){
- stopTurn();
+ resetTurn();
  cancelAnimationFrame(frame);
  playing=true;resetTilt();
  clearTimeout(toastTimer);toast.classList.remove('show');
@@ -1105,7 +1627,7 @@ document.addEventListener('visibilitychange',()=>{
 // Back/forward cache restores an already-painted document. Clear it before
 // caching and restart from the first stroke when it's shown again.
 window.addEventListener('pagehide',()=>{
- stopTurn();
+ resetTurn();
  cancelAnimationFrame(frame);
  root.classList.add('drawing');
  card.inert=true;card.style.opacity=0;
@@ -1114,7 +1636,10 @@ window.addEventListener('pagehide',()=>{
  wash.style.setProperty('--pigment',0);
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)launch()});
-reduced.onchange=resetTilt;
+reduced.onchange=()=>{
+ resetTilt();
+ if(!playing && (drag?.active||turn))restOn(backUp);
+};
 function refreshSketch(){
  if(!playing)return;
  buildDrawing();
@@ -1347,7 +1872,7 @@ function clearPointer(){
 }
 function movePointer(event){
  pointer={x:event.clientX,y:event.clientY};
- if(playing||turn||event.pointerType!=='mouse')return;
+ if(playing||turn||backUp||drag||event.pointerType!=='mouse')return;
  const x=event.clientX,y=event.clientY,box=stage.getBoundingClientRect();
  const inside=event.target.closest?.('#card')||
   (x>=box.left-4&&x<=box.right+4&&y>=box.top-4&&y<=box.bottom+4);
@@ -1368,8 +1893,8 @@ function movePointer(event){
  }
  if(canTilt.matches&&!reduced.matches){
   card.classList.add('tilt');
-  card.style.setProperty('--ry',((targetX/box.width-.5)*6)+'deg');
-  card.style.setProperty('--rx',((.5-targetY/box.height)*5)+'deg');
+  grip.style.setProperty('--ry',((targetX/box.width-.5)*6)+'deg');
+  grip.style.setProperty('--rx',((.5-targetY/box.height)*5)+'deg');
  }
  if(!cursorFrame)cursorFrame=requestAnimationFrame(followHalo);
 }
